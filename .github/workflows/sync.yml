@@ -1,0 +1,30 @@
+name: Sync public rules
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 22 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: sync-public-rules
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Validate and regenerate rules
+        run: python3 -I sync.py
+      - name: Commit only changed rules
+        run: |
+          set -eu
+          if ! git diff --quiet -- Rules.conf; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- Rules.conf
+            git commit -m 'Sync public rule order from Rabbit-Spec' -- Rules.conf
+            git push origin HEAD:main
+          fi
