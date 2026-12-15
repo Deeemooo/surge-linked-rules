@@ -1,12 +1,12 @@
-"""Produce a rule-only Surge include from the public Rabbit-Spec Family manifest."""
+"""Update only the Rabbit-Spec block of the shared Surge profile."""
 import re
 from pathlib import Path
 from urllib.request import urlopen
 
 RAW = "https://raw.githubusercontent.com/Rabbit-Spec/Surge/"
 SOURCE = RAW + "refs/heads/Master/Conf/Spec/Surge-Family.conf"
-TARGET = "https://raw.githubusercontent.com/Deeemooo/surge-linked-rules/main/Rules.conf"
-OUTPUT = Path(__file__).with_name("Rules.conf")
+TARGET = "https://raw.githubusercontent.com/Deeemooo/surge-linked-rules/main/Surge-Shared.conf"
+OUTPUT = Path(__file__).with_name("Surge-Shared.conf")
 EXPECTED = {
     name: name for name in
     "AIGC Apple Microsoft Telegram Game PayPal YouTube Netflix Spotify TikTok "
@@ -49,18 +49,22 @@ def render(source):
         raise ValueError("A rule is missing, duplicated or unrecognized")
     if names[-5:] != ["Proxy", "China", "LAN", "ChinaCIDR", "FINAL"]:
         raise ValueError("Routing tail changed; review before publishing")
-    groups = sorted(set(EXPECTED.values()) - {"DIRECT"})
-    return "\n".join([
-        f"#!MANAGED-CONFIG {TARGET} interval=86400 strict=false",
-        "# Source: " + SOURCE,
-        "# Include [Rule] only. The local profile supplies the actual policies.",
-        "[Proxy Group]",
-        *(f"{p} = select, REJECT" for p in groups),
-        "",
-        "[Rule]",
-        *rules,
-        "",
-    ])
+    return "\n".join(rules)
+
+
+def update(profile, source):
+    start, end = "# BEGIN Rabbit-Spec\n", "\n# END Rabbit-Spec"
+    if profile.count(start) != 1 or profile.count(end) != 1:
+        raise ValueError("Expected exactly one Rabbit-Spec block")
+    head, old = profile.split(start)
+    if end not in old or head.splitlines()[0] != f"#!MANAGED-CONFIG {TARGET} interval=86400 strict=false":
+        raise ValueError("Invalid profile or block boundaries")
+    _, tail = old.split(end)
+    if head.rsplit("\n[", 1)[-1].splitlines()[0] != "Rule]":
+        raise ValueError("Block moved outside the Rule section")
+    if "\nFINAL," in head or "\nFINAL," in tail:
+        raise ValueError("Duplicate FINAL")
+    return head + start + render(source) + end + tail
 
 
 if __name__ == "__main__":
@@ -70,5 +74,7 @@ if __name__ == "__main__":
         data = response.read(262145)
     if len(data) > 262144:
         raise ValueError("Oversized manifest")
-    body = render(data.decode("utf-8-sig").replace("\r\n", "\n"))
-    OUTPUT.write_text(body, encoding="utf-8")
+    original = OUTPUT.read_text(encoding="utf-8")
+    result = update(original, data.decode("utf-8-sig").replace("\r\n", "\n"))
+    if original != result:
+        OUTPUT.write_text(result, encoding="utf-8")
