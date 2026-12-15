@@ -5,8 +5,8 @@ from urllib.request import urlopen
 
 RAW = "https://raw.githubusercontent.com/Rabbit-Spec/Surge/"
 SOURCE = RAW + "refs/heads/Master/Conf/Spec/Surge-Family.conf"
-TARGET = "https://raw.githubusercontent.com/Deeemooo/surge-linked-rules/main/Surge-Shared.conf"
-OUTPUT = Path(__file__).with_name("Surge-Shared.conf")
+TARGET = "https://raw.githubusercontent.com/Deeemooo/surge-linked-rules/main/GitHub.conf"
+OUTPUT = Path(__file__).with_name("GitHub.conf")
 EXPECTED = {
     name: name for name in
     "AIGC Apple Microsoft Telegram Game PayPal YouTube Netflix Spotify TikTok "

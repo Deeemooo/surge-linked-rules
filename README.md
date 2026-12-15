@@ -1,11 +1,15 @@
 # Surge 双端共用配置
 
-iPhone 和 Mac 选择同一个 `Surge-Shared.conf`。它是完整的托管主配置，须与个人 iCloud 的 `Personal.dconf` 配合使用。公共文件无法单独使用。
+iPhone 和 Mac 都选择 iCloud 内的 **Surge-Shared**。两台设备共用同一个主配置，主配置引用同目录的托管文件 `GitHub.conf`。更新时保持选中 Surge-Shared。**请勿单独启用 GitHub**，它缺少私有节点和证书。
 
-- 在 `Surge-Shared.conf` 中维护通用选项、业务策略组和自定义规则。规则按顺序生效，需优先匹配的规则写在 `# BEGIN Rabbit-Spec` 之前。
-- 个人文件保存地区组、节点来源、Ponte 和 MitM 设置。它只需保留一份。请勿把它、设备凭证或个人脚本提交到仓库。
-- [Rabbit-Spec](https://github.com/Rabbit-Spec/Surge/blob/Master/Conf/Spec/Surge-Family.conf) 提供分流列表。Surge 直接向上游更新列表。国内域名使用同一分支的完整引用地址，避免旧的 DOMAIN-SET 索引。
+## 日常维护
 
-[同步任务](https://github.com/Deeemooo/surge-linked-rules/actions/workflows/sync.yml) 每天检查上游规则顺序，也可手动运行。`python3 -I sync.py` 只更新两个标记之间的规则。遇到未识别的列表、策略映射或末尾顺序，任务停止并保留当前版本。
+- 在 [GitHub.conf](GitHub.conf) 里维护通用设置、业务策略组和分流规则。优先匹配的自定义规则写在 `# BEGIN Rabbit-Spec` 之前。
+- 在 iCloud 的主配置中维护订阅、地区组、Ponte 和证书。请勿把主配置、个人脚本或密钥提交至仓库。
+- 托管文件通过 Surge 更新，检查间隔为 24 小时。需要手动刷新时可在 iPhone 的配置列表中长按 GitHub，选择“现在更新”。iCloud 将下载的文件同步到另一端。
 
-主配置检查间隔为 24 小时，离线时可继续使用已缓存的版本。
+## 规则来源
+
+[上游规则](https://github.com/Rabbit-Spec/Surge/blob/Master/Conf/Spec/Surge-Family.conf)由 Rabbit-Spec 维护。Surge 直接更新各个列表。国内域名使用同一分支的完整引用地址，避免旧的 DOMAIN-SET 索引。
+
+[同步任务](https://github.com/Deeemooo/surge-linked-rules/actions/workflows/sync.yml)每天检查上游，也支持手动运行。`python3 -I sync.py` 仅更新两个标记之间的分流清单。遇到未识别的列表、策略映射或末尾顺序时，任务停止并保留上次版本。
